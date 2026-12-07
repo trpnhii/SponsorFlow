@@ -459,7 +459,7 @@ function renderSidebar(active) {
     if (item.sep) return `<div class="nav-sep"></div>`;
     const isActive = item.id === active;
     return `
-      <a href="${item.path}" class="nav-item ${isActive ? "active" : ""}" data-nav="${item.id}">
+      <a href="${item.path}" class="nav-item ${isActive ? "active" : ""}" data-nav="${item.id}"${isActive ? ' aria-current="page"' : ""}>
         ${icon(item.icon)}
         <span class="nav-label">${item.label}</span>
       </a>`;
@@ -512,7 +512,7 @@ function renderHeader(opts = {}) {
       <div class="topbar-left">
         <button class="icon-btn" id="btn-menu" type="button" aria-label="Menu">${icon("menu")}</button>
         <button class="project-select" type="button">
-          ${title}
+          <span class="project-select-title">${title}</span>
           ${icon("chevronD", 16)}
         </button>
         <span class="badge badge-success"><span class="badge-dot"></span>Đang hoạt động</span>
@@ -558,7 +558,7 @@ function pageLogin() {
       <div class="auth-card">
         <img class="auth-logo" src="${LOGO_SRC}" alt="SponsorFlow" />
         <h1>Đăng nhập</h1>
-        <p class="auth-sub">Demo F01 — tài khoản mẫu bên dưới, không cần backend.</p>
+        <p class="auth-sub">Chọn tài khoản mẫu bên dưới để trải nghiệm SponsorFlow.</p>
         ${err}
         <form id="form-login" class="auth-form">
           <div class="form-group">
@@ -979,20 +979,25 @@ function pageOverview() {
   const balance = received - approvedSpend;
 
   return `
-    <div class="page-head" style="margin-bottom:12px">
-      <div>
-        <h1 style="font-size:18px;font-weight:600">Dashboard dự án</h1>
-        <p class="text-muted">KPI theo F02: cam kết ≠ thực nhận; chờ duyệt không cộng vào thực chi.</p>
+    <section class="demo-overview" aria-labelledby="overview-title">
+      <div class="demo-overview-copy">
+        <p>TỔNG QUAN DỰ ÁN</p>
+        <h1 id="overview-title">Tiếp sức đến trường 2026</h1>
+        <p>Theo dõi nguồn tài trợ, ngân sách và minh chứng của dự án.</p>
+        <a class="btn btn-outline" href="#/projects">Danh sách dự án</a>
       </div>
-      <a class="btn btn-outline btn-sm" href="#/projects">Danh sách dự án</a>
-    </div>
-    <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+      <figure class="demo-overview-photo">
+        <img src="./assets/impact-handover-demo.png" width="1536" height="1024" alt="Tình nguyện viên trao học liệu cho học sinh" />
+        <figcaption>Ảnh minh họa</figcaption>
+      </figure>
+    </section>
+    <div class="stat-grid overview-stats">
       <div class="stat-card">
         <div class="stat-icon blue">${icon("wallet", 20)}</div>
         <div>
           <div class="stat-label">Cam kết tài trợ</div>
           <div class="stat-value">${fmt(committed)}</div>
-          <div class="stat-meta">Committed — chưa chắc đã về quỹ</div>
+          <div class="stat-meta">Tổng khoản đã cam kết</div>
         </div>
       </div>
       <div class="stat-card">
@@ -1000,7 +1005,7 @@ function pageOverview() {
         <div>
           <div class="stat-label">Thực nhận</div>
           <div class="stat-value">${fmt(received)}</div>
-          <div class="stat-meta up">Received — dùng tính số dư</div>
+          <div class="stat-meta up">Khoản đã nhận vào quỹ</div>
         </div>
       </div>
       <div class="stat-card">
@@ -1008,7 +1013,7 @@ function pageOverview() {
         <div>
           <div class="stat-label">Thực chi đã duyệt</div>
           <div class="stat-value">${fmt(approvedSpend)}</div>
-          <div class="stat-meta">Chỉ expense Approved</div>
+          <div class="stat-meta">Chỉ gồm khoản chi đã duyệt</div>
         </div>
       </div>
       <div class="stat-card">
@@ -1016,7 +1021,7 @@ function pageOverview() {
         <div>
           <div class="stat-label">Chờ duyệt</div>
           <div class="stat-value">${fmt(pendingSpend)}</div>
-          <div class="stat-meta warn">Không tính vào Actual</div>
+          <div class="stat-meta warn">Chưa tính vào thực chi</div>
         </div>
       </div>
       <div class="stat-card">
@@ -1024,7 +1029,7 @@ function pageOverview() {
         <div>
           <div class="stat-label">Số dư (theo thực nhận)</div>
           <div class="stat-value">${fmt(balance)}</div>
-          <div class="stat-meta">Received − Approved spend</div>
+          <div class="stat-meta">Thực nhận trừ thực chi</div>
         </div>
       </div>
       <div class="stat-card">
@@ -1032,7 +1037,7 @@ function pageOverview() {
         <div>
           <div class="stat-label">Thiếu minh chứng / báo cáo</div>
           <div class="stat-value">3 · 1</div>
-          <div class="stat-meta">Hoạt động thiếu evidence · báo cáo kỳ</div>
+          <div class="stat-meta">Hoạt động thiếu minh chứng · báo cáo kỳ</div>
         </div>
       </div>
     </div>
@@ -2522,8 +2527,7 @@ function pageHome() {
     <div class="landing">
       <header class="landing-nav">
         <a class="landing-brand" href="#/home" aria-label="SponsorFlow - Trang chủ">
-          <span class="landing-brand-mark">SF</span>
-          <span><strong>SponsorFlow</strong><small>SPONSORSHIP OPERATING SYSTEM</small></span>
+          <img class="landing-logo" src="${LOGO_SRC}" width="719" height="160" alt="SponsorFlow" />
         </a>
         <nav class="landing-links" id="landing-links" aria-label="Điều hướng chính">
           <a href="#/home" data-section="product">Sản phẩm</a><a href="#/home" data-section="capabilities">Tính năng</a><a href="#/home" data-section="audiences">Đối tượng</a><a href="#/home" data-section="roadmap">Lộ trình</a>
@@ -2537,44 +2541,52 @@ function pageHome() {
       <main>
         <section class="landing-hero" id="product">
           <div class="hero-copy">
-            <div class="hero-kicker"><span>SPONSORSHIP, CONNECTED.</span><i></i></div>
-            <h1>Từ một lời hứa tài trợ<br/>đến <em>tác động có thể chứng minh.</em></h1>
-            <p>SponsorFlow kết nối CLB, dự án cộng đồng và nhà tài trợ trên một vòng đời minh bạch — từ tìm đúng đối tác, chốt cam kết, quản lý ngân sách đến nghiệm thu và báo cáo.</p>
+            <div class="hero-kicker"><span>TÀI TRỢ CHO DỰ ÁN CỘNG ĐỒNG</span></div>
+            <h1>Đưa nguồn tài trợ đến gần hơn với <em>cộng đồng.</em></h1>
+            <p>SponsorFlow giúp CLB, dự án cộng đồng và nhà tài trợ tìm đúng đối tác, theo dõi từng khoản chi và chia sẻ kết quả có minh chứng.</p>
             <div class="hero-actions"><a class="landing-cta" href="#/register">Khởi tạo dự án</a><a class="landing-outline" href="#/home" data-section="capabilities">Khám phá nền tảng</a></div>
-            <div class="hero-footnote">PILOT READY <span>•</span> Dành cho CLB, quỹ và doanh nghiệp tài trợ</div>
           </div>
-          <div class="hero-playground" aria-label="Minh họa vòng đời tài trợ">
-            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-            <div class="hero-object object-handshake"><span>🤝</span><small>CAM KẾT</small></div>
-            <div class="hero-object object-receipt"><span>▤</span><small>OCR</small></div>
-            <div class="hero-object object-impact"><span>✦</span><small>TÁC ĐỘNG</small></div>
-            <div class="hero-object object-match"><span>◎</span><small>AI MATCH</small></div>
-            <div class="hero-center"><span class="pulse-dot"></span><strong>ONE<br/>TRUSTED<br/>FLOW</strong></div>
-            <div class="scribble">find → fund → prove</div>
-          </div>
+          <figure class="hero-playground" aria-label="Minh họa dashboard dự án với dữ liệu mẫu">
+            <figcaption class="hero-photo-caption">Ảnh minh họa</figcaption>
+            <img class="hero-community-photo" src="./assets/impact-handover-demo.png" width="1536" height="1024" alt="Tình nguyện viên trao ba lô và học liệu cho học sinh" fetchpriority="high" />
+            <div class="hero-window">
+              <div class="hero-window-body">
+                <small>DỮ LIỆU MẪU</small>
+                <h2>Tiếp sức đến trường</h2>
+                <div class="hero-metrics">
+                  <div><span>Ngân sách</span><strong>50 triệu ₫</strong></div>
+                  <div><span>Thực chi</span><strong>32,4 triệu ₫</strong></div>
+                </div>
+                <div class="hero-progress">
+                  <span>Tiến độ cam kết</span><strong>8/10</strong>
+                  <progress value="8" max="10" aria-label="Tiến độ cam kết"></progress>
+                </div>
+              </div>
+            </div>
+          </figure>
         </section>
 
         <section class="proof-strip" aria-label="Giá trị cốt lõi">
-          <div><strong>01</strong><span>Một nguồn dữ liệu chung</span></div><div><strong>02</strong><span>Trách nhiệm hai chiều</span></div><div><strong>03</strong><span>AI có con người kiểm soát</span></div><div><strong>04</strong><span>Báo cáo có thể truy xuất</span></div>
+          <div><span>Một nguồn dữ liệu chung</span></div><div><span>Trách nhiệm hai chiều</span></div><div><span>AI có con người kiểm soát</span></div><div><span>Báo cáo có thể truy xuất</span></div>
         </section>
 
         <section class="lifecycle" id="capabilities">
-          <div class="section-intro"><div><span class="section-tag">FULL LIFECYCLE PLATFORM</span><h2>Một flow.<br/>Bảy năng lực.</h2></div><p>Không thêm một công cụ rời rạc. SponsorFlow nối các dữ liệu và quyết định quan trọng thành một chuỗi vận hành tài trợ xuyên suốt.</p></div>
+          <div class="section-intro"><h2>Quản lý toàn bộ<br/>vòng đời tài trợ</h2><p>Tìm đối tác, chốt thỏa thuận và theo dõi kết quả trong cùng một workspace.</p></div>
           <div class="capability-grid">
-            <article class="capability pink"><b>M</b><span class="cap-number">01</span><h3>Matching</h3><p>Khám phá, xác minh hồ sơ, theo dõi open call và AI đề xuất đối tác phù hợp.</p><div class="cap-icon">⌕</div></article>
-            <article class="capability yellow"><b>D</b><span class="cap-number">02</span><h3>Deal</h3><p>Proposal, đàm phán, thỏa thuận số và bộ cam kết có người xác nhận.</p><div class="cap-icon">✎</div></article>
-            <article class="capability orange"><b>A</b><span class="cap-number">03</span><h3>Accountability</h3><p>Cảnh báo nghĩa vụ hai chiều, quản lý vấn đề và bằng chứng xử lý.</p><div class="cap-icon">⚑</div></article>
-            <article class="capability blue"><b>F</b><span class="cap-number">04</span><h3>Finance</h3><p>Ngân sách, OCR, phân loại chứng từ, phê duyệt và cảnh báo rủi ro.</p><div class="cap-icon">▤</div></article>
-            <article class="capability green"><b>N</b><span class="cap-number">05</span><h3>Activation</h3><p>Ghép quyền lợi nhiều CLB thành chiến dịch theo ngân sách và KPI.</p><div class="cap-icon">◫</div></article>
-            <article class="capability purple"><b>I</b><span class="cap-number">06</span><h3>Impact</h3><p>Đối chiếu deliverable, minh chứng, KPI và dòng tiền đến kết quả.</p><div class="cap-icon">⌁</div></article>
-            <article class="capability paper"><b>R</b><span class="cap-number">07</span><h3>Reporting</h3><p>Dashboard danh mục, báo cáo tự động, CSR template và lịch sử uy tín.</p><div class="cap-icon">▥</div></article>
+            <article class="capability pink"><div class="cap-icon" aria-hidden="true">${icon("users", 28)}</div><h3>Kết nối đối tác</h3><p>Xác minh hồ sơ, theo dõi cơ hội tài trợ và dùng AI để tìm đối tác phù hợp.</p></article>
+            <article class="capability yellow"><div class="cap-icon" aria-hidden="true">${icon("file", 28)}</div><h3>Thỏa thuận tài trợ</h3><p>Soạn đề xuất, đàm phán và xác nhận cam kết giữa hai bên.</p></article>
+            <article class="capability orange"><div class="cap-icon" aria-hidden="true">${icon("shield", 28)}</div><h3>Trách nhiệm hai bên</h3><p>Cảnh báo nghĩa vụ đến hạn và lưu bằng chứng khi xử lý vấn đề.</p></article>
+            <article class="capability blue"><div class="cap-icon" aria-hidden="true">${icon("wallet", 28)}</div><h3>Quản lý tài chính</h3><p>Theo dõi ngân sách, đọc và phân loại chứng từ bằng OCR, phê duyệt và cảnh báo rủi ro.</p></article>
+            <article class="capability green"><div class="cap-icon" aria-hidden="true">${icon("activity", 28)}</div><h3>Triển khai chiến dịch</h3><p>Ghép quyền lợi nhiều CLB thành chiến dịch theo ngân sách và KPI.</p></article>
+            <article class="capability purple"><div class="cap-icon" aria-hidden="true">${icon("chart", 28)}</div><h3>Đo lường tác động</h3><p>Đối chiếu quyền lợi, minh chứng, KPI và dòng tiền với kết quả.</p></article>
+            <article class="capability paper"><div class="cap-icon" aria-hidden="true">${icon("report", 28)}</div><h3>Danh mục và báo cáo</h3><p>Theo dõi danh mục tài trợ, xuất báo cáo tự động và tổng hợp dữ liệu CSR.</p></article>
           </div>
         </section>
 
         <section class="feature-focus">
           <div class="feature-board">
-            <div class="board-top"><span>LIVE PRODUCT VIEW</span><span>TIẾP SỨC ĐẾN TRƯỜNG 2026</span></div>
-            <div class="board-body"><aside><span class="mini-logo">SF</span><i class="active"></i><i></i><i></i><i></i><i></i></aside><div class="board-main">
+            <div class="board-top"><span>DỮ LIỆU MẪU</span><span>TIẾP SỨC ĐẾN TRƯỜNG 2026</span></div>
+            <div class="board-body"><aside aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></aside><div class="board-main">
               <div class="board-title"><div><small>TỔNG QUAN DỰ ÁN</small><h3>Minh bạch, ngay khi dự án đang chạy.</h3></div><span class="status-pill">● Đúng tiến độ</span></div>
               <div class="metric-row"><div><small>NGÂN SÁCH</small><strong>50,0tr</strong></div><div><small>ĐÃ CHI</small><strong>32,4tr</strong></div><div><small>CAM KẾT</small><strong>8/10</strong></div></div>
               <div class="board-panels"><div><small>DÒNG TIỀN</small><div class="chart-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div><small>CẦN XỬ LÝ</small><p><span>!</span> 2 chứng từ cần bổ sung</p><p><span>✓</span> 6 quyền lợi đã nghiệm thu</p><p><span>↗</span> Báo cáo sẵn sàng 90%</p></div></div>
@@ -2590,8 +2602,8 @@ function pageHome() {
         <section class="audiences" id="audiences">
           <div class="section-intro compact"><div><span class="section-tag">BUILT FOR BOTH SIDES</span><h2>Cùng dữ liệu.<br/>Đúng góc nhìn.</h2></div><p>Mỗi bên thấy đúng phần mình cần — đủ để phối hợp, không đánh đổi quyền riêng tư.</p></div>
           <div class="audience-cards">
-            <article><span class="audience-sticker">CLB / DỰ ÁN</span><div class="audience-art club">♧</div><h3>Ít tổng hợp thủ công.<br/>Nhiều thời gian tạo tác động.</h3><p>Tìm nhà tài trợ, quản lý đề xuất, ngân sách, chứng từ, quyền lợi và báo cáo trong một workspace.</p><a href="#/register">Bắt đầu với dự án</a></article>
-            <article><span class="audience-sticker">NHÀ TÀI TRỢ / QUỸ</span><div class="audience-art sponsor">◈</div><h3>Một danh mục tài trợ<br/>có thể nhìn thấy và so sánh.</h3><p>Sàng lọc dự án, theo dõi cam kết, quản trị rủi ro, nghiệm thu và tạo báo cáo CSR có minh chứng.</p><a href="#/register">Khám phá cho nhà tài trợ</a></article>
+            <article><span class="audience-sticker">CLB / DỰ ÁN</span><div class="audience-art club" aria-hidden="true">${icon("users", 56)}</div><h3>Dành thêm thời gian<br/>cho cộng đồng.</h3><p>Tìm nhà tài trợ, quản lý ngân sách và lưu minh chứng trong cùng một nơi.</p><a href="#/register">Bắt đầu với dự án</a></article>
+            <article><span class="audience-sticker">NHÀ TÀI TRỢ / QUỸ</span><div class="audience-art sponsor" aria-hidden="true">${icon("shield", 56)}</div><h3>Theo dõi khoản tài trợ<br/>từ cam kết đến kết quả.</h3><p>Sàng lọc dự án, theo dõi tiến độ và tổng hợp báo cáo CSR từ các minh chứng đã ghi nhận.</p><a href="#/register">Khám phá cho nhà tài trợ</a></article>
           </div>
         </section>
 
@@ -2600,9 +2612,9 @@ function pageHome() {
           <div class="roadmap-steps"><article class="now"><span>P0 · PILOT</span><h3>Trusted operations</h3><p>Matching cốt lõi, agreement, commitment, OCR, budget, deliverable, evidence, report và access control.</p></article><article><span>P1 · SCALE</span><h3>Portfolio intelligence</h3><p>Campaign bundling, compliance, impact traceability, multi-project analytics và CSR reporting.</p></article><article><span>P2 · NETWORK</span><h3>Ecosystem growth</h3><p>Approval nâng cao, in-app collaboration, ROI analytics và targeted sponsorship media.</p></article></div>
         </section>
 
-        <section class="landing-final"><div><span>READY TO CONNECT THE FLOW?</span><h2>Biến mỗi khoản tài trợ thành một câu chuyện có bằng chứng.</h2></div><a class="landing-cta dark" href="#/register">Tạo workspace miễn phí</a></section>
+        <section class="landing-final"><h2>Bắt đầu với dự án cộng đồng của bạn.</h2><a class="landing-cta dark" href="#/register">Tạo workspace miễn phí</a></section>
       </main>
-      <footer class="landing-footer"><div class="landing-brand"><span class="landing-brand-mark">SF</span><span><strong>SponsorFlow</strong><small>FIND · FUND · PROVE</small></span></div><p>Nền tảng quản lý toàn bộ vòng đời tài trợ.</p><div><a href="#/login">Đăng nhập</a><a href="#/home" data-section="capabilities">Tính năng</a><a href="#/home" data-section="roadmap">Lộ trình</a></div></footer>
+      <footer class="landing-footer"><a class="landing-brand" href="#/home" data-section="product"><img class="landing-logo" src="${LOGO_SRC}" width="719" height="160" alt="SponsorFlow" /></a><p>Nền tảng quản lý toàn bộ vòng đời tài trợ.</p><div><a href="#/login">Đăng nhập</a><a href="#/home" data-section="capabilities">Tính năng</a><a href="#/home" data-section="roadmap">Lộ trình</a></div></footer>
     </div>
   `;
 }
