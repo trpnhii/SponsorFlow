@@ -295,8 +295,6 @@ const BUDGET_ROWS = [
 ];
 
 const TASKS = [
-  { title: "2 chứng từ cần xem lại", desc: "Vui lòng kiểm tra và cập nhật thông tin", due: "25/05/2026", prio: "Cao", prioClass: "cao", iconBg: "#fee2e2", iconColor: "#dc2626", icon: "warn", go: "#/extract" },
-  { title: "1 hóa đơn có khả năng bị trùng", desc: "Đối chiếu để xác nhận tính hợp lệ", due: "26/05/2026", prio: "Trung bình", prioClass: "tb", iconBg: "#ffedd5", iconColor: "#ea580c", icon: "copy", go: "#/duplicate" },
   { title: "Tải chứng từ tháng 05", desc: "Còn 3 chứng từ chưa được tải lên", due: "31/05/2026", prio: "Thấp", prioClass: "thap", iconBg: "#dbeafe", iconColor: "#2563eb", icon: "upload", go: "#/upload" },
   { title: "Cập nhật chi phí vận chuyển", desc: "Bổ sung chứng từ cho chi phí phát sinh", due: "28/05/2026", prio: "Trung bình", prioClass: "tb", iconBg: "#dcfce7", iconColor: "#16a34a", icon: "truck", go: "#/upload" },
   { title: "Báo cáo tiến độ tháng 05", desc: "Hoàn thiện báo cáo gửi nhà tài trợ", due: "05/06/2026", prio: "Thấp", prioClass: "thap", iconBg: "#f3e8ff", iconColor: "#9333ea", icon: "report", go: "#/reports" },
@@ -386,10 +384,20 @@ function saveAuthenticityAnalysis(value) {
 }
 
 function documentReviewBadge(review = loadDocumentReview()) {
-  if (review.status === "approved") return `<span class="badge badge-success">${icon("check", 12)} Người duyệt đã xác minh</span>`;
+  if (review.status === "approved") return `<span class="badge badge-success">${icon("check", 12)} Đã duyệt</span>`;
   if (review.status === "rejected") return `<span class="badge badge-danger">${icon("x", 12)} Đã từ chối</span>`;
   if (review.status === "auto_clear") return `<span class="badge badge-warning">${icon("clock", 12)} Model đạt · chờ duyệt</span>`;
   return `<span class="badge badge-danger">${icon("warn", 12)} Flag AI/chỉnh sửa · chờ người duyệt</span>`;
+}
+
+function documentReviewPending(review) {
+  return review.status !== "approved" && review.status !== "rejected";
+}
+
+function duplicateReviewBadge(resolution) {
+  if (resolution?.decision === "mark_duplicate") return '<span class="badge badge-danger">Đã đánh dấu trùng</span>';
+  if (resolution?.decision === "keep_both") return '<span class="badge badge-success">Đã đối chiếu · Giữ cả hai</span>';
+  return '<span class="badge badge-warning">Có thể trùng</span>';
 }
 
 function loadMetrics() {
@@ -486,7 +494,7 @@ function renderSidebar(active) {
             support@sponsorflow.vn
           </div>
         </div>
-        <button class="collapse-btn" id="btn-collapse" type="button">
+        <button class="collapse-btn" id="btn-collapse" type="button" aria-controls="sidebar" aria-expanded="${!state.collapsed}" aria-label="${state.collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}">
           ${icon("chevronL")}
           <span class="collapse-label">Thu gọn</span>
         </button>
@@ -510,7 +518,7 @@ function renderHeader(opts = {}) {
   return `
     <header class="topbar">
       <div class="topbar-left">
-        <button class="icon-btn" id="btn-menu" type="button" aria-label="Menu">${icon("menu")}</button>
+        <button class="icon-btn" id="btn-menu" type="button" aria-label="Menu" aria-controls="sidebar" aria-expanded="${state.mobileOpen}">${icon("menu")}</button>
         <button class="project-select" type="button">
           <span class="project-select-title">${title}</span>
           ${icon("chevronD", 16)}
@@ -521,11 +529,11 @@ function renderHeader(opts = {}) {
       <div class="topbar-right">
         ${
           showUpload
-            ? `<a class="btn btn-primary" href="${primaryHref}">${icon(primaryIcon)}<span>${primaryLabel}</span></a>
-               <a class="btn btn-outline" href="#/reports">${icon("chart")}<span>Xem báo cáo</span></a>`
+            ? `<a class="btn btn-primary" href="${primaryHref}" aria-label="${primaryLabel}">${icon(primaryIcon)}<span>${primaryLabel}</span></a>
+               <a class="btn btn-outline" href="#/reports" aria-label="Xem báo cáo">${icon("chart")}<span>Xem báo cáo</span></a>`
             : session?.role === "sponsor"
-              ? `<a class="btn btn-primary" href="#/sponsor">${icon("eye")}<span>Portal tài trợ</span></a>`
-              : `<a class="btn btn-primary" href="${primaryHref}">${icon(primaryIcon)}<span>${primaryLabel}</span></a>`
+              ? `<a class="btn btn-primary" href="#/sponsor" aria-label="Portal tài trợ">${icon("eye")}<span>Portal tài trợ</span></a>`
+              : `<a class="btn btn-primary" href="${primaryHref}" aria-label="${primaryLabel}">${icon(primaryIcon)}<span>${primaryLabel}</span></a>`
         }
         <button class="icon-btn" type="button" title="Trợ giúp">${icon("help")}</button>
         <button class="icon-btn" type="button" title="Thông báo">${icon("bell")}</button>
@@ -933,6 +941,28 @@ function pageProjectDetail() {
 }
 
 function pageOverview() {
+  const review = loadDocumentReview();
+  const budgetApproved = BUDGET_ROWS.reduce((sum, row) => sum + row.approved, 0);
+  const approvedSpend = BUDGET_ROWS.reduce((sum, row) => sum + row.spent, 0);
+  const budgetRatio = approvedSpend / budgetApproved;
+  const formatPercent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 1 });
+  const nearLimit = BUDGET_ROWS.find((row) => row.spent / row.approved >= .9);
+  const priorityTasks = [
+    documentReviewPending(review) && {
+      title: "Hóa đơn học liệu cần xem lại", desc: "Đối chiếu chứng từ và quyết định khoản chi", action: "Xem chứng từ",
+      prio: "Cao", prioClass: "cao", iconBg: "#fee2e2", iconColor: "#b91c1c", icon: "receipt", go: "#/extract",
+    },
+    !loadValidationResolution()?.decision && {
+      title: "Hóa đơn có thể bị trùng", desc: "So sánh với chứng từ đã có", action: "Đối chiếu",
+      prio: "Trung bình", prioClass: "tb", iconBg: "#ffedd5", iconColor: "#9a3412", icon: "copy", go: "#/duplicate",
+    },
+    nearLimit && {
+      title: `${nearLimit.name} đã dùng ${formatPercent.format(nearLimit.spent / nearLimit.approved)} ngân sách`,
+      desc: `Còn ${fmt(nearLimit.approved - nearLimit.spent)} trong hạng mục`, action: "Xem ngân sách",
+      prio: "Trung bình", prioClass: "tb", iconBg: "#f6edce", iconColor: "#795619", icon: "wallet", go: "#/budget",
+    },
+  ].filter(Boolean);
+  const remainingTasks = TASKS.filter((task) => task.go !== "#/reports" || loadReportMeta().status !== "published");
   const rows = BUDGET_ROWS.map((r) => {
     const remain = r.approved - r.spent;
     const pct = Math.round((r.spent / r.approved) * 1000) / 10;
@@ -956,9 +986,8 @@ function pageOverview() {
       </tr>`;
   }).join("");
 
-  const tasks = TASKS.map(
-    (t) => `
-    <button class="task-item" type="button" data-go="${t.go}">
+  const renderTask = (t) => `
+    <a class="task-item" href="${t.go}">
       <span class="task-icon" style="background:${t.iconBg};color:${t.iconColor}">${icon(t.icon, 16)}</span>
       <div class="task-body">
         <div class="task-top">
@@ -966,17 +995,25 @@ function pageOverview() {
           <span class="prio ${t.prioClass}">${t.prio}</span>
         </div>
         <div class="task-desc">${t.desc}</div>
-        <div class="task-due">Hạn: ${t.due}</div>
+        ${t.due ? `<div class="task-due">Hạn: ${t.due}</div>` : ""}
+        ${t.action ? `<span class="overview-task-action">${t.action}</span>` : ""}
       </div>
-    </button>`
-  ).join("");
+    </a>`;
 
   // Demo 02 KPIs — phân biệt cam kết / thực nhận; actual chỉ từ approved; pending tách riêng
   const committed = 50_000_000;
   const received = 45_000_000;
-  const approvedSpend = 32_450_000;
   const pendingSpend = 2_150_000;
   const balance = received - approvedSpend;
+  const utilization = [
+    { label: "So với tiền thực nhận", total: received },
+    { label: "So với ngân sách đã duyệt", total: budgetApproved },
+  ];
+  const financeMetrics = [
+    { label: "Cam kết tài trợ", value: committed },
+    { label: "Thực nhận", value: received },
+    { label: "Thực chi đã duyệt", value: approvedSpend },
+  ];
 
   return `
     <section class="demo-overview" aria-labelledby="overview-title">
@@ -991,68 +1028,66 @@ function pageOverview() {
         <figcaption>Ảnh minh họa</figcaption>
       </figure>
     </section>
-    <div class="stat-grid overview-stats">
-      <div class="stat-card">
-        <div class="stat-icon blue">${icon("wallet", 20)}</div>
-        <div>
-          <div class="stat-label">Cam kết tài trợ</div>
-          <div class="stat-value">${fmt(committed)}</div>
-          <div class="stat-meta">Tổng khoản đã cam kết</div>
+    <div class="overview-summary">
+      <section class="card funding-summary" aria-labelledby="funding-summary-title">
+        <div class="funding-summary-head">
+          <h2 id="funding-summary-title">Dòng tiền tài trợ</h2>
+          <a class="btn btn-outline" href="#/budget">Xem ngân sách</a>
         </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon green">${icon("download", 20)}</div>
-        <div>
-          <div class="stat-label">Thực nhận</div>
-          <div class="stat-value">${fmt(received)}</div>
-          <div class="stat-meta up">Khoản đã nhận vào quỹ</div>
+        <dl class="funding-summary-metrics">
+          ${financeMetrics.map(({ label, value }) => `<div><dt>${label}</dt><dd>${fmt(value)}</dd></div>`).join("")}
+        </dl>
+        <div class="overview-utilization">
+          ${utilization.map(({ label, total }) => `
+            <div class="funding-utilization">
+              <div><span>${label}</span><strong>${formatPercent.format(approvedSpend / total)}</strong></div>
+              <progress value="${approvedSpend}" max="${total}" aria-label="Tỷ lệ thực chi · ${label}"></progress>
+              <small>${fmt(approvedSpend)} đã chi trên ${fmt(total)}</small>
+            </div>`).join("")}
         </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon purple">${icon("cart", 20)}</div>
-        <div>
-          <div class="stat-label">Thực chi đã duyệt</div>
-          <div class="stat-value">${fmt(approvedSpend)}</div>
-          <div class="stat-meta">Chỉ gồm khoản chi đã duyệt</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon yellow">${icon("clock", 20)}</div>
-        <div>
-          <div class="stat-label">Chờ duyệt</div>
-          <div class="stat-value">${fmt(pendingSpend)}</div>
-          <div class="stat-meta warn">Chưa tính vào thực chi</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon orange">${icon("pie", 20)}</div>
-        <div>
-          <div class="stat-label">Số dư (theo thực nhận)</div>
-          <div class="stat-value">${fmt(balance)}</div>
-          <div class="stat-meta">Thực nhận trừ thực chi</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon blue">${icon("files", 20)}</div>
-        <div>
-          <div class="stat-label">Thiếu minh chứng / báo cáo</div>
-          <div class="stat-value">3 · 1</div>
-          <div class="stat-meta">Hoạt động thiếu minh chứng · báo cáo kỳ</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="alert-row">
-      <button class="alert-item warn" type="button" data-go="#/extract">${icon("warn", 18)} 2 chứng từ cần xem lại</button>
-      <button class="alert-item danger" type="button" data-go="#/duplicate">${icon("copy", 18)} 1 hóa đơn có khả năng bị trùng</button>
-      <button class="alert-item info" type="button" data-go="#/budget">${icon("clock", 18)} Ngân sách hạng mục Học liệu đã dùng 92%</button>
-    </div>
-
-    <div class="grid-2">
-      <div class="card">
+      </section>
+      <section class="card overview-queue" aria-labelledby="overview-queue-title">
         <div class="card-head">
-          <h3>Tổng quan ngân sách</h3>
-          <button class="select-like" type="button">Hiển thị: Tất cả hạng mục ${icon("chevronD", 14)}</button>
+          <h2 id="overview-queue-title">Việc cần xử lý</h2>
+          <span class="count-badge" aria-label="${priorityTasks.length + remainingTasks.length} việc">${priorityTasks.length + remainingTasks.length}</span>
+        </div>
+        <div class="task-list">${priorityTasks.map(renderTask).join("")}</div>
+        <details class="overview-more-tasks">
+          <summary>${remainingTasks.length} việc khác</summary>
+          <div class="task-list">${remainingTasks.map(renderTask).join("")}</div>
+        </details>
+      </section>
+    </div>
+      <div class="overview-stats">
+        <div class="stat-card">
+          <div class="stat-icon yellow">${icon("clock", 20)}</div>
+          <div>
+            <div class="stat-label">Chờ duyệt</div>
+            <div class="stat-value">${fmt(pendingSpend)}</div>
+            <div class="stat-meta warn">Chưa tính vào thực chi</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">${icon("pie", 20)}</div>
+          <div>
+            <div class="stat-label">Số dư (theo thực nhận)</div>
+            <div class="stat-value">${fmt(balance)}</div>
+            <div class="stat-meta">Thực nhận trừ thực chi</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">${icon("files", 20)}</div>
+          <div>
+            <div class="stat-label">Thiếu minh chứng / báo cáo</div>
+            <div class="stat-value">3 · 1</div>
+            <div class="stat-meta">Hoạt động thiếu minh chứng · báo cáo kỳ</div>
+          </div>
+        </div>
+      </div>
+    <div class="overview-detail">
+      <section class="card overview-budget" aria-labelledby="overview-budget-title">
+        <div class="card-head">
+          <h2 id="overview-budget-title">Ngân sách theo hạng mục</h2>
         </div>
         <div class="table-wrap">
           <table class="data">
@@ -1062,52 +1097,48 @@ function pageOverview() {
                 <th>Duyệt</th>
                 <th>Đã chi</th>
                 <th>Còn lại</th>
-                <th>Mức sử dụng</th>
+                <th>Chi / ngân sách duyệt</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
             <tfoot>
               <tr>
                 <td>Tổng cộng</td>
-                <td>50.000.000đ</td>
-                <td>32.450.000đ</td>
-                <td>17.550.000đ</td>
+                <td>${fmt(budgetApproved)}</td>
+                <td>${fmt(approvedSpend)}</td>
+                <td>${fmt(budgetApproved - approvedSpend)}</td>
                 <td>
                   <div class="progress-cell">
-                    <span style="min-width:36px;font-weight:600">64,9%</span>
-                    <div class="progress-bar"><i style="width:64.9%"></i></div>
+                    <span>${formatPercent.format(budgetRatio)}</span>
+                    <div class="progress-bar" aria-hidden="true"><i style="width:${budgetRatio * 100}%"></i></div>
                   </div>
                 </td>
               </tr>
             </tfoot>
           </table>
         </div>
-        <div class="budget-footer">
-          <div class="donut" style="${donutStyle(64.9)}"><div class="donut-inner">64,9%</div></div>
-          <div class="legend">
-            <div><span class="legend-dot" style="background:#16a34a"></span>Đã chi: 32.450.000đ</div>
-            <div><span class="legend-dot" style="background:#eab308"></span>Còn lại: 17.550.000đ</div>
-          </div>
-          <span class="muted">Cập nhật lần cuối: Hôm nay, 09:30 AM</span>
+      </section>
+      <section class="card overview-activity" aria-labelledby="overview-activity-title">
+        <div class="card-head"><h2 id="overview-activity-title">Hoạt động gần đây</h2></div>
+        <figure>
+          <img src="./assets/impact-handover-demo.png" alt="Minh họa tình nguyện viên trao ba lô và học liệu cho học sinh" width="1536" height="1024" loading="lazy" />
+          <figcaption>Ảnh minh họa</figcaption>
+        </figure>
+        <div class="card-pad">
+          <p class="text-muted">25/05/2026 · An Giang</p>
+          <h3>Bàn giao bộ dụng cụ học tập</h3>
+          <p>Hóa đơn học liệu <strong>${fmt(2_450_000)}</strong></p>
+          ${documentReviewBadge(review)}
+          <a class="btn btn-outline" href="#/impact">Xem minh chứng</a>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div class="flex items-center gap-8">
-            <h3>Việc cần xử lý</h3>
-            <span class="count-badge">5</span>
-          </div>
-          <a class="link-all" href="#/documents">Xem tất cả</a>
-        </div>
-        <div class="task-list">${tasks}</div>
-      </div>
+      </section>
     </div>
   `;
 }
 
 function pageDocuments() {
   const review = loadDocumentReview();
+  const duplicate = loadValidationResolution();
   return `
     <h1 class="page-title">Chứng từ</h1>
     <p class="page-sub">Quản lý hóa đơn, phiếu thu và tài liệu minh chứng của dự án.</p>
@@ -1134,7 +1165,7 @@ function pageDocuments() {
             </tr>
           </thead>
           <tbody>
-            <tr>
+            <tr class="document-review-row" data-review-status="${review.status}">
               <td><strong>hoa_don_hoc_lieu_thang_05.jpg</strong></td>
               <td>Hóa đơn</td>
               <td>2.450.000đ</td>
@@ -1147,7 +1178,7 @@ function pageDocuments() {
               <td>Hóa đơn</td>
               <td>2.450.000đ</td>
               <td>Học liệu</td>
-              <td><span class="badge badge-danger">${icon("warn", 12)} Có thể trùng</span></td>
+              <td>${duplicateReviewBadge(duplicate)}</td>
               <td><a class="link-all" href="#/duplicate">Xem</a></td>
             </tr>
             <tr>
@@ -1413,7 +1444,7 @@ function pageExtract() {
       <div class="card card-pad">
         <div class="flex items-center justify-between mb-12">
           <h3 style="font-size:15px">${title}</h3>
-          <span class="badge ${failed ? "badge-danger" : "badge-warning"}">${icon(failed ? "warn" : "clock", 12)} ${failed ? "Cần nhập tay" : "Chờ phê duyệt"}</span>
+          ${documentReviewPending(review) && failed ? '<span class="badge badge-danger">Cần nhập tay</span>' : documentReviewBadge(review)}
         </div>
 
         <div class="action-row mb-16">
@@ -1582,6 +1613,7 @@ function pageLinkImpact() {
       <div>
         <h1 class="page-title">Liên kết khoản chi với hoạt động và tác động</h1>
         <p class="page-sub">Gắn chứng từ đã xác minh với hoạt động thực địa và chỉ số tác động dự kiến.</p>
+        <a class="btn btn-outline mb-16" href="#/documents">Về danh sách chứng từ</a>
 
         <div class="card expense-summary">
           <span class="stat-icon blue">${icon("book", 20)}</span>
@@ -2017,6 +2049,7 @@ function pageApprovals() {
   const meta = loadBudgetMeta();
   const session = getSession();
   const review = loadDocumentReview();
+  const duplicate = loadValidationResolution();
   return `
     <div class="page-head">
       <div>
@@ -2045,22 +2078,22 @@ function pageApprovals() {
       </div>
     </div>
     <div class="card card-pad">
-      <h3 class="card-title">Khoản chi chờ duyệt</h3>
+      <h3 class="card-title">Rà soát khoản chi</h3>
       <div class="task-item" data-go="#/extract">
         <span class="task-icon" style="background:#fee2e2;color:#dc2626">${icon("receipt", 16)}</span>
         <div class="task-body">
           <div class="task-title">Hóa đơn học liệu — 2.450.000đ ${documentReviewBadge(review)}</div>
           <div class="task-desc">FLAG: EDIT_AI_SUSPECTED · điểm rủi ro ${review.riskScore}/100 · không tự động ghi nhận</div>
         </div>
-        <a class="btn btn-outline btn-sm" href="#/extract">Xử lý</a>
+        <a class="btn btn-outline btn-sm" href="#/extract">${documentReviewPending(review) ? "Xử lý" : "Xem quyết định"}</a>
       </div>
       <div class="task-item" data-go="#/duplicate">
         <span class="task-icon" style="background:#ffedd5;color:#ea580c">${icon("copy", 16)}</span>
         <div class="task-body">
-          <div class="task-title">Hóa đơn nghi trùng — 2.450.000đ</div>
+          <div class="task-title">Hóa đơn nghi trùng — 2.450.000đ ${duplicateReviewBadge(duplicate)}</div>
           <div class="task-desc">Rule DUP_POTENTIAL</div>
         </div>
-        <a class="btn btn-outline btn-sm" href="#/duplicate">Xử lý</a>
+        <a class="btn btn-outline btn-sm" href="#/duplicate">${duplicate?.decision ? "Xem quyết định" : "Xử lý"}</a>
       </div>
     </div>
   `;
@@ -2848,38 +2881,38 @@ function bindPageEvents(route) {
     });
     document.getElementById("btn-approve")?.addEventListener("click", () => {
       const analysis = loadAuthenticityAnalysis();
-      const suspicious = analysis?.riskLevel === "high" || analysis?.riskLevel === "medium";
+      const review = loadDocumentReview();
+      const riskLevel = analysis?.riskLevel ?? review.riskLevel;
+      const suspicious = riskLevel === "high" || riskLevel === "medium";
       const session = getSession();
       if (suspicious && session?.role !== "reviewer" && session?.role !== "org_admin") {
         toast("Chứng từ có flag cần Reviewer hoặc Admin duyệt; đã giữ trong hàng chờ");
         navigate("#/approvals");
         return;
       }
-      if (suspicious) {
-        saveDocumentReview({
-          ...loadDocumentReview(),
-          status: "approved",
-          reviewedBy: session?.name || "Reviewer",
-          reviewedAt: "12/11/2026 14:30",
-          note: "Đã đối chiếu bản gốc và xác nhận hợp lệ.",
-        });
-      }
+      saveDocumentReview({
+        ...review,
+        status: "approved",
+        reviewedBy: session?.name || "Reviewer",
+        reviewedAt: new Date().toLocaleString("vi-VN"),
+        note: suspicious ? "Đã đối chiếu bản gốc và xác nhận hợp lệ." : "Đã duyệt khoản chi.",
+      });
       toast(suspicious ? "Người duyệt đã xác minh; khoản chi được ghi nhận" : "Đã duyệt khoản chi");
       setTimeout(() => navigate("#/link-impact"), 600);
     });
     document.getElementById("btn-edit")?.addEventListener("click", () => toast("Chế độ chỉnh sửa (demo)"));
     document.getElementById("btn-reject")?.addEventListener("click", () => {
       const analysis = loadAuthenticityAnalysis();
-      const suspicious = analysis?.riskLevel === "high" || analysis?.riskLevel === "medium";
+      const review = loadDocumentReview();
+      const riskLevel = analysis?.riskLevel ?? review.riskLevel;
+      const suspicious = riskLevel === "high" || riskLevel === "medium";
       const session = getSession();
       if (suspicious && session?.role !== "reviewer" && session?.role !== "org_admin") {
         toast("Chỉ Reviewer hoặc Admin được quyết định chứng từ có flag");
         navigate("#/approvals");
         return;
       }
-      if (suspicious) {
-        saveDocumentReview({ ...loadDocumentReview(), status: "rejected", reviewedBy: getSession()?.name || "Reviewer", reviewedAt: "12/11/2026 14:30", note: "Yêu cầu tải lại bản chụp gốc." });
-      }
+      saveDocumentReview({ ...review, status: "rejected", reviewedBy: session?.name || "Reviewer", reviewedAt: new Date().toLocaleString("vi-VN"), note: "Yêu cầu tải lại bản chụp gốc." });
       toast(suspicious ? "Đã từ chối và yêu cầu tải lại bản gốc" : "Đã từ chối chứng từ");
       navigate("#/documents");
     });
@@ -2887,6 +2920,7 @@ function bindPageEvents(route) {
 
   if (route === "duplicate") {
     document.getElementById("btn-mark-dup")?.addEventListener("click", () => {
+      saveValidationResolution({ decision: "mark_duplicate", reason: "Đã đánh dấu trùng sau khi đối chiếu.", actor: getSession()?.name || "Reviewer", time: new Date().toLocaleString("vi-VN") });
       toast("Đã đánh dấu trùng — không ghi nhận chi phí mới");
       navigate("#/documents");
     });
@@ -3482,9 +3516,11 @@ function render() {
     </div>
   `;
 
-  document.getElementById("btn-collapse")?.addEventListener("click", () => {
+  document.getElementById("btn-collapse")?.addEventListener("click", (event) => {
     state.collapsed = !state.collapsed;
-    render();
+    document.getElementById("sidebar")?.classList.toggle("collapsed", state.collapsed);
+    event.currentTarget.setAttribute("aria-expanded", String(!state.collapsed));
+    event.currentTarget.setAttribute("aria-label", state.collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên");
   });
   document.getElementById("btn-menu")?.addEventListener("click", () => {
     state.mobileOpen = !state.mobileOpen;
@@ -3517,7 +3553,10 @@ function render() {
   bindPageEvents(resolvedRoute);
 }
 
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => {
+  state.mobileOpen = false;
+  render();
+});
 if (!location.hash) {
   location.hash = getSession() ? "#/overview" : "#/home";
 }

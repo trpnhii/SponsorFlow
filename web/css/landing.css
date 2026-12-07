@@ -23,6 +23,9 @@
   mix-blend-mode: multiply;
 }
 
+.landing main, .landing footer { overflow-wrap: anywhere; }
+.landing .landing-cta.dark { white-space: normal; }
+
 .landing section[id] {
   scroll-margin-top: 76px;
 }
