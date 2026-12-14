@@ -1,4 +1,7 @@
 import { analyzeDocumentAuthenticity, modelInfo } from "./authenticity-model.js";
+import { pageGraphLab, bindGraphLab, clearGraphLabSession } from "./graph-lab.js";
+import { pageKnowledgeChat, bindKnowledgeChat, clearKnowledgeChat, syncChatWidget } from "./knowledge-chat.js";
+import { hydrateDemoState, persistDemoField } from "./demo-store.js";
 
 /**
  * SponsorFlow Web Demo
@@ -135,6 +138,8 @@ function saveSession(session) {
 
 function clearSession() {
   localStorage.removeItem("sf_session");
+  clearGraphLabSession();
+  clearKnowledgeChat();
 }
 
 function loadOrg() {
@@ -147,6 +152,7 @@ function loadOrg() {
 
 function saveOrg(org) {
   localStorage.setItem("sf_org", JSON.stringify(org));
+  persistDemoField("org", org);
 }
 
 function loadInvites() {
@@ -161,6 +167,7 @@ function loadInvites() {
 
 function saveInvites(list) {
   localStorage.setItem("sf_invites", JSON.stringify(list));
+  persistDemoField("invites", list);
 }
 
 function getSession() {
@@ -181,8 +188,12 @@ function requireAuthRedirect(route) {
     else navigate("#/org-setup");
     return true;
   }
-  if (session?.role === "sponsor" && !publicAuth && route !== "sponsor") {
+  if (session?.role === "sponsor" && !publicAuth && route !== "sponsor" && route !== "knowledge-chat") {
     navigate("#/sponsor");
+    return true;
+  }
+  if (route === "graph-lab" && session?.role !== "org_admin") {
+    navigate("#/overview");
     return true;
   }
   if (
@@ -203,6 +214,8 @@ const NAV = [
   { id: "overview", label: "Tổng quan", icon: "grid", path: "#/overview" },
   { id: "projects", label: "Dự án", icon: "folder", path: "#/projects" },
   { id: "documents", label: "Chứng từ", icon: "file", path: "#/documents" },
+  { id: "graph-lab", label: "Graph Lab chứng từ", icon: "activity", path: "#/graph-lab", adminOnly: true },
+  { id: "knowledge-chat", label: "Chat knowledge base", icon: "headset", path: "#/knowledge-chat" },
   { id: "budget", label: "Ngân sách", icon: "refresh", path: "#/budget" },
   { id: "funding", label: "Nguồn tài trợ", icon: "wallet", path: "#/funding" },
   { id: "approvals", label: "Phê duyệt", icon: "shield", path: "#/approvals" },
@@ -240,6 +253,7 @@ function loadBudgetLines() {
 
 function saveBudgetLines(lines) {
   localStorage.setItem("sf_budget_lines", JSON.stringify(lines));
+  persistDemoField("budgetLines", lines);
 }
 
 function loadBudgetMeta() {
@@ -258,6 +272,7 @@ function loadBudgetMeta() {
 
 function saveBudgetMeta(meta) {
   localStorage.setItem("sf_budget_meta", JSON.stringify(meta));
+  persistDemoField("budgetMeta", meta);
 }
 
 function loadFunding() {
@@ -272,6 +287,7 @@ function loadFunding() {
 
 function saveFunding(list) {
   localStorage.setItem("sf_funding", JSON.stringify(list));
+  persistDemoField("funding", list);
 }
 
 function lineAmount(line) {
@@ -324,6 +340,7 @@ function loadReportMeta() {
 
 function saveReportMeta(meta) {
   localStorage.setItem("sf_report_meta", JSON.stringify(meta));
+  persistDemoField("reportMeta", meta);
 }
 
 function reportStatusBadge(status) {
@@ -343,6 +360,7 @@ function loadValidationResolution() {
 
 function saveValidationResolution(value) {
   localStorage.setItem("sf_validation_resolution", JSON.stringify(value));
+  persistDemoField("validationResolution", value);
 }
 
 const DEFAULT_DOCUMENT_REVIEW = {
@@ -369,6 +387,7 @@ function loadDocumentReview() {
 
 function saveDocumentReview(value) {
   localStorage.setItem("sf_document_review", JSON.stringify(value));
+  persistDemoField("documentReview", value);
 }
 
 function loadAuthenticityAnalysis() {
@@ -381,6 +400,7 @@ function loadAuthenticityAnalysis() {
 
 function saveAuthenticityAnalysis(value) {
   localStorage.setItem("sf_authenticity_analysis", JSON.stringify(value));
+  persistDemoField("authenticity", value);
 }
 
 function documentReviewBadge(review = loadDocumentReview()) {
@@ -412,6 +432,7 @@ function loadMetrics() {
 
 function saveMetrics(list) {
   localStorage.setItem("sf_metrics", JSON.stringify(list));
+  persistDemoField("metrics", list);
 }
 
 function metricPct(metric) {
@@ -463,7 +484,8 @@ function activeNavId(route) {
 
 // ---------- Layout ----------
 function renderSidebar(active) {
-  const navHtml = NAV.map((item) => {
+  const isAdmin = getSession()?.role === "org_admin";
+  const navHtml = NAV.filter((item) => !item.adminOnly || isAdmin).map((item) => {
     if (item.sep) return `<div class="nav-sep"></div>`;
     const isActive = item.id === active;
     return `
@@ -785,6 +807,7 @@ function loadProjects() {
 
 function saveProjects(list) {
   localStorage.setItem("sf_projects", JSON.stringify(list));
+  persistDemoField("projects", list);
 }
 
 function pageProjects() {
@@ -1226,6 +1249,7 @@ function pageUpload() {
       <div>
         <h1 class="page-title">Tải chứng từ lên</h1>
         <p class="page-sub">Tải hóa đơn, phiếu thu, biên bản và tài liệu minh chứng để hệ thống xử lý.</p>
+        ${getSession()?.role === "org_admin" ? '<a class="btn btn-outline mb-16" href="#/graph-lab">Đọc chứng từ thật và tạo graph</a>' : ""}
 
         <div class="card card-pad">
           <div class="dropzone" id="dropzone" tabindex="0">
@@ -2548,7 +2572,7 @@ function pageSettings() {
           <div class="kv-row"><span class="k">Currency</span><span class="v">VND</span></div>
           <div class="kv-row"><span class="k">OCR provider</span><span class="v">Mock client-side</span></div>
           <div class="kv-row"><span class="k">Authenticity model</span><span class="v">${modelInfo.name} · ${modelInfo.size} · local WASM</span></div>
-          <div class="kv-row"><span class="k">Audit log</span><span class="v">localStorage demo</span></div>
+          <div class="kv-row"><span class="k">Audit log</span><span class="v">SQLite demo</span></div>
         </div>
       </div>
     </div>
@@ -2686,6 +2710,8 @@ const PAGES = {
   overview: { render: pageOverview, header: {} },
   documents: { render: pageDocuments, header: {} },
   upload: { render: pageUpload, header: {} },
+  "graph-lab": { render: pageGraphLab, header: { title: "Graph Lab chứng từ", showUpload: false, primaryLabel: "Tải chứng từ", primaryHref: "#/upload", primaryIcon: "upload" } },
+  "knowledge-chat": { render: pageKnowledgeChat, header: { title: "Chat knowledge base", showUpload: false, primaryLabel: "Chứng từ", primaryHref: "#/documents", primaryIcon: "file" } },
   analyzing: { render: pageAnalyzing, header: { showUpload: false, primaryLabel: "Xem báo cáo", primaryHref: "#/reports", primaryIcon: "chart" } },
   extract: {
     render: pageExtract,
@@ -2716,6 +2742,8 @@ const PAGES = {
 };
 
 function bindPageEvents(route) {
+  if (route === "graph-lab") bindGraphLab();
+  if (route === "knowledge-chat") bindKnowledgeChat();
   document.querySelectorAll("[data-go]").forEach((el) => {
     el.addEventListener("click", () => navigate(el.getAttribute("data-go")));
   });
@@ -3498,6 +3526,7 @@ function render() {
   const page = PAGES[route] || PAGES.overview;
   const resolvedRoute = route in PAGES ? route : "overview";
   const app = document.getElementById("app");
+  syncChatWidget(!page.auth && resolvedRoute !== "knowledge-chat");
 
   if (page.auth) {
     app.innerHTML = page.render();
@@ -3557,7 +3586,9 @@ window.addEventListener("hashchange", () => {
   state.mobileOpen = false;
   render();
 });
-if (!location.hash) {
-  location.hash = getSession() ? "#/overview" : "#/home";
-}
-render();
+hydrateDemoState().finally(() => {
+  if (!location.hash) {
+    location.hash = getSession() ? "#/overview" : "#/home";
+  }
+  render();
+});

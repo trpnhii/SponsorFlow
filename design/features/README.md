@@ -17,6 +17,7 @@ Nguồn tài trợ → Dự trù ngân sách → Khoản chi → Chứng từ �
 | — | [shared/state-machines.md](./shared/state-machines.md) | State machine (budget, expense, report…) |
 | — | [shared/open-decisions.md](./shared/open-decisions.md) | Quyết định còn mở + default MVP |
 | — | [shared/mvp-checklist.md](./shared/mvp-checklist.md) | Checklist nghiệm thu demo MVP |
+| — | [../ocr-security-blockchain-edge-architecture.md](../ocr-security-blockchain-edge-architecture.md) | Phương án OCR, security, blockchain & edge |
 | F01 | [f01-auth-organisation.md](./f01-auth-organisation.md) | Đăng nhập & tổ chức |
 | F02 | [f02-project-dashboard.md](./f02-project-dashboard.md) | Dự án & Dashboard |
 | F03 | [f03-budget-import-editor.md](./f03-budget-import-editor.md) | Dự trù: import + editor |

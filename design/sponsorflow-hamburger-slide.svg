@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">SponsorFlow - Mô hình hamburger AI và niềm tin</title>
+  <desc id="desc">Sơ đồ 16:9 thể hiện dữ liệu đầu vào, bốn lớp xử lý, nền tảng bảo mật và đầu ra có thể kiểm chứng.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#101010" opacity=".12"/></pattern>
+    <filter id="shadow"><feDropShadow dx="8" dy="8" stdDeviation="0" flood-color="#101010"/></filter>
+    <style>.sans{font-family:'Arial','Noto Sans',sans-serif;fill:#101010}.serif{font-family:Georgia,serif;fill:#101010}.title{font-size:54px;font-weight:800;letter-spacing:-2px}.sub{font-size:20px}.eyebrow{font-size:14px;font-weight:800;letter-spacing:2px}.label{font-size:20px;font-weight:800}.small{font-size:15px}.tiny{font-size:12px;font-weight:700;letter-spacing:.5px}.white{fill:#f7f2e9}.line{stroke:#101010;stroke-width:2;fill:none}</style>
+  </defs>
+  <rect width="1920" height="1080" fill="#f4f0e8"/><rect width="1920" height="1080" fill="url(#dots)"/><rect x="48" y="42" width="1824" height="996" fill="none" stroke="#101010" stroke-width="2"/>
+  <text x="92" y="112" class="sans eyebrow">SPONSORFLOW · TRUSTED AI OPERATING MODEL</text><text x="92" y="172" class="sans title">Hamburger model: AI hỗ trợ, con người quyết định.</text><text x="92" y="210" class="sans sub">Mỗi lớp có một nhiệm vụ rõ ràng; không lớp nào tự biến dữ liệu chưa kiểm chứng thành “sự thật”.</text>
+  <rect x="1564" y="82" width="260" height="66" fill="#f6bd2a" stroke="#101010" stroke-width="2" filter="url(#shadow)"/><text x="1694" y="109" text-anchor="middle" class="sans tiny">DESIGN PRINCIPLE</text><text x="1694" y="134" text-anchor="middle" class="sans label">HUMAN IN CONTROL</text>
+
+  <!-- input -->
+  <g transform="translate(92 300)"><text x="0" y="0" class="sans eyebrow">ĐẦU VÀO</text><rect x="0" y="24" width="290" height="480" fill="#fffaf2" stroke="#101010" stroke-width="2"/>
+    <g transform="translate(24 56)"><rect width="242" height="78" fill="#e77cab" stroke="#101010" stroke-width="2"/><text x="16" y="31" class="sans label">Proposal &amp; MOU</text><text x="16" y="56" class="sans small">Điều khoản · cam kết · KPI</text></g>
+    <g transform="translate(24 152)"><rect width="242" height="78" fill="#f6bd2a" stroke="#101010" stroke-width="2"/><text x="16" y="31" class="sans label">Ngân sách</text><text x="16" y="56" class="sans small">Hạng mục · nguồn · hạn mức</text></g>
+    <g transform="translate(24 248)"><rect width="242" height="78" fill="#3c89c9" stroke="#101010" stroke-width="2"/><text x="16" y="31" class="sans label white">Chứng từ</text><text x="16" y="56" class="sans small white">Hóa đơn · biên bản · ảnh</text></g>
+    <g transform="translate(24 344)"><rect width="242" height="78" fill="#4d9f78" stroke="#101010" stroke-width="2"/><text x="16" y="31" class="sans label white">Minh chứng &amp; KPI</text><text x="16" y="56" class="sans small white">Hoạt động · reach · impact</text></g>
+    <text x="145" y="466" text-anchor="middle" class="serif small" font-style="italic">“Dữ liệu thô chưa phải kết luận.”</text>
+  </g>
+
+  <!-- hamburger -->
+  <g transform="translate(488 244)">
+    <text x="420" y="0" text-anchor="middle" class="sans eyebrow">TRUST PROCESSING STACK</text>
+    <g transform="translate(30 34)" filter="url(#shadow)"><path d="M40 86 C72 10 700 10 732 86 L732 118 L40 118 Z" fill="#f6bd2a" stroke="#101010" stroke-width="2"/><text x="386" y="70" text-anchor="middle" class="sans label">DỮ LIỆU &amp; CAM KẾT</text><text x="386" y="96" text-anchor="middle" class="sans small">Có nguồn · có chủ sở hữu · có phạm vi chia sẻ</text></g>
+    <g transform="translate(0 160)" filter="url(#shadow)"><rect width="836" height="96" rx="24" fill="#3c89c9" stroke="#101010" stroke-width="2"/><text x="418" y="36" text-anchor="middle" class="sans label white">LỚP 1 · OCR &amp; CHUẨN HÓA</text><text x="418" y="63" text-anchor="middle" class="sans small white">Trích xuất trường dữ liệu · phân loại · kiểm tra bắt buộc · phát hiện trùng lặp</text><text x="418" y="84" text-anchor="middle" class="sans tiny white">OUTPUT: structured data + confidence score</text></g>
+    <g transform="translate(18 270)" filter="url(#shadow)"><rect width="800" height="96" rx="18" fill="#e6e1d8" stroke="#101010" stroke-width="2"/><text x="400" y="36" text-anchor="middle" class="sans label">LỚP 2 · AI HỖ TRỢ PHÂN TÍCH</text><text x="400" y="63" text-anchor="middle" class="sans small">Gợi ý matching · đọc điều khoản · đối chiếu KPI · phát hiện bất thường</text><text x="400" y="84" text-anchor="middle" class="sans tiny">OUTPUT: recommendation + explanation, never final approval</text></g>
+    <g transform="translate(0 380)" filter="url(#shadow)"><rect width="836" height="96" rx="18" fill="#101010" stroke="#101010" stroke-width="2"/><text x="418" y="36" text-anchor="middle" class="sans label white">LỚP 3 · RULES &amp; KIỂM SOÁT RỦI RO</text><text x="418" y="63" text-anchor="middle" class="sans small white">Hạn mức · deadline · điều kiện giải ngân · quyền lợi · duplicate · policy checks</text><text x="418" y="84" text-anchor="middle" class="sans tiny white">OUTPUT: pass / warning / block + reason code</text></g>
+    <g transform="translate(18 490)" filter="url(#shadow)"><rect width="800" height="96" rx="20" fill="#4d9f78" stroke="#101010" stroke-width="2"/><text x="400" y="36" text-anchor="middle" class="sans label white">LỚP 4 · XÁC NHẬN CỦA CON NGƯỜI</text><text x="400" y="63" text-anchor="middle" class="sans small white">Bổ sung ngữ cảnh · override có lý do · approve / return / dispute</text><text x="400" y="84" text-anchor="middle" class="sans tiny white">OUTPUT: accountable decision + reviewer identity</text></g>
+    <g transform="translate(30 600)" filter="url(#shadow)"><path d="M40 0 H732 V24 C700 90 72 90 40 24 Z" fill="#ed5d28" stroke="#101010" stroke-width="2"/><text x="386" y="34" text-anchor="middle" class="sans label white">NỀN TẢNG BẢO MẬT &amp; TRUY VẾT</text><text x="386" y="60" text-anchor="middle" class="sans small white">RBAC/ABAC · tenant isolation · encryption · audit trail · retention</text></g>
+  </g>
+
+  <!-- output -->
+  <g transform="translate(1430 300)"><text x="0" y="0" class="sans eyebrow">ĐẦU RA CÓ THỂ KIỂM CHỨNG</text><rect x="0" y="24" width="394" height="480" fill="#fffaf2" stroke="#101010" stroke-width="2"/>
+    <g transform="translate(26 56)"><circle cx="26" cy="26" r="26" fill="#f6bd2a" stroke="#101010" stroke-width="2"/><text x="26" y="33" text-anchor="middle" class="sans label">1</text><text x="70" y="24" class="sans label">Quyết định rõ lý do</text><text x="70" y="48" class="sans small">Ai quyết định · khi nào · dựa trên gì</text></g>
+    <g transform="translate(26 142)"><circle cx="26" cy="26" r="26" fill="#3c89c9" stroke="#101010" stroke-width="2"/><text x="26" y="33" text-anchor="middle" class="sans label white">2</text><text x="70" y="24" class="sans label">Dòng tiền truy xuất</text><text x="70" y="48" class="sans small">Nguồn → chi phí → hoạt động → kết quả</text></g>
+    <g transform="translate(26 228)"><circle cx="26" cy="26" r="26" fill="#e77cab" stroke="#101010" stroke-width="2"/><text x="26" y="33" text-anchor="middle" class="sans label">3</text><text x="70" y="24" class="sans label">Quyền lợi nghiệm thu</text><text x="70" y="48" class="sans small">Cam kết khớp với evidence &amp; KPI</text></g>
+    <g transform="translate(26 314)"><circle cx="26" cy="26" r="26" fill="#4d9f78" stroke="#101010" stroke-width="2"/><text x="26" y="33" text-anchor="middle" class="sans label white">4</text><text x="70" y="24" class="sans label">Báo cáo đáng tin</text><text x="70" y="48" class="sans small">Snapshot · version · reviewer · export</text></g>
+    <rect x="26" y="406" width="342" height="48" fill="#101010"/><text x="197" y="436" text-anchor="middle" class="sans tiny white">AI ASSISTS · RULES GUARD · HUMANS OWN</text>
+  </g>
+
+  <!-- flow lines -->
+  <path d="M382 540 H462" class="line"/><path d="M446 528 L462 540 L446 552" class="line"/><path d="M1324 540 H1404" class="line"/><path d="M1388 528 L1404 540 L1388 552" class="line"/>
+  <g transform="translate(92 950)"><rect width="1732" height="68" fill="#101010"/><text x="28" y="25" class="sans eyebrow white">NON-NEGOTIABLE GUARDRAILS</text><text x="28" y="50" class="sans tiny white">Không tự động phê duyệt khoản chi · Không train bằng dữ liệu private khi chưa đồng ý · Override phải có lý do · Sponsor chỉ thấy đúng phạm vi · Published report là snapshot bất biến</text><rect x="1452" y="8" width="250" height="52" fill="#f6bd2a"/><text x="1577" y="28" text-anchor="middle" class="sans tiny">TRUST = PROCESS</text><text x="1577" y="50" text-anchor="middle" class="sans label">NOT A MODEL SCORE</text></g>
+  <text x="92" y="1058" class="sans tiny">SLIDE ASSET · 16:9 · VECTOR</text><text x="1824" y="1058" text-anchor="end" class="sans tiny">SPONSORFLOW / DEC 2026</text>
+</svg>

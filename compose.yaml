@@ -1,0 +1,36 @@
+services:
+  backend:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5175:5174"
+    environment:
+      PORT: "5174"
+      SPONSORFLOW_BIND_HOST: "0.0.0.0"
+      SPONSORFLOW_PUBLIC_ORIGIN: ${SPONSORFLOW_PUBLIC_ORIGIN:?Set the exact HTTPS Funnel origin in .env}
+      SPONSORFLOW_ADMIN_KEY_FILE: /run/secrets/graph_admin_key
+      SPONSORFLOW_READER_KEY_FILE: /run/secrets/graph_reader_key
+      SPONSORFLOW_FRONTEND_ORIGIN: ${SPONSORFLOW_FRONTEND_ORIGIN:-https://trpnhii.github.io}
+    secrets:
+      - graph_admin_key
+      - graph_reader_key
+    volumes:
+      - graph-data:/app/.sponsorflow-local
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 128
+secrets:
+  graph_admin_key:
+    file: ./secrets/graph-admin-key.txt
+  graph_reader_key:
+    file: ./secrets/graph-reader-key.txt
+volumes:
+  graph-data:

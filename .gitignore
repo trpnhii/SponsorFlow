@@ -1,0 +1,6 @@
+/node_modules/
+/.sponsorflow-local/
+.env
+.env.*
+!.env.example
+/secrets/
