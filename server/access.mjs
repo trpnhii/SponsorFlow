@@ -1,5 +1,8 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+
+const LOCAL_KEY_FILE = new URL("../.sponsorflow-local/admin-key.txt", import.meta.url);
+export const MIN_KEY_LENGTH = 16;
 
 export function accessConfig(env = process.env) {
   const frontendOrigin = env.SPONSORFLOW_FRONTEND_ORIGIN || "";
@@ -19,21 +22,21 @@ export function accessConfig(env = process.env) {
   }
   const configuredKey = env.SPONSORFLOW_ADMIN_KEY_FILE
     ? readFileSync(env.SPONSORFLOW_ADMIN_KEY_FILE, "utf8").trim()
-    : env.SPONSORFLOW_ADMIN_KEY;
-  if (publicOrigin && (!configuredKey || configuredKey.length < 32)) {
-    throw new Error("Public mode requires an admin secret of at least 32 characters.");
+    : env.SPONSORFLOW_ADMIN_KEY
+      || (!publicOrigin && existsSync(LOCAL_KEY_FILE) ? readFileSync(LOCAL_KEY_FILE, "utf8").trim() : "");
+  if (publicOrigin && (!configuredKey || configuredKey.length < MIN_KEY_LENGTH)) {
+    throw new Error(`Public mode requires an admin secret of at least ${MIN_KEY_LENGTH} characters.`);
   }
   const host = env.SPONSORFLOW_BIND_HOST || "127.0.0.1";
   if (host !== "127.0.0.1" && !publicOrigin) throw new Error("Non-loopback binding requires public mode.");
   const key = configuredKey || randomBytes(32).toString("hex");
   const configuredReaderKey = env.SPONSORFLOW_READER_KEY_FILE
     ? readFileSync(env.SPONSORFLOW_READER_KEY_FILE, "utf8").trim() : env.SPONSORFLOW_READER_KEY;
-  if (configuredReaderKey && (configuredReaderKey === key || configuredReaderKey.length < 32)) {
-    throw new Error("Reader key must be distinct from admin and at least 32 characters.");
+  if (configuredReaderKey && (configuredReaderKey === key || configuredReaderKey.length < MIN_KEY_LENGTH)) {
+    throw new Error(`Reader key must be distinct from admin and at least ${MIN_KEY_LENGTH} characters.`);
   }
   return { publicOrigin, frontendOrigin, host, key, generated: !configuredKey,
-    readerKey: configuredReaderKey || (!publicOrigin ? randomBytes(32).toString("hex") : null),
-    readerGenerated: !configuredReaderKey && !publicOrigin };
+    readerKey: configuredReaderKey || null, readerGenerated: false };
 }
 
 export function allowedRequest(request, origin, frontendOrigin = "", publicApi = false) {

@@ -12,7 +12,7 @@ $env:PORT='5180'
 npm run demo:graph
 ```
 
-- Mở `http://127.0.0.1:5180/#/graph-lab`, đăng nhập demo `admin@greenhope.vn` / `demo123`, nhập khóa trong `.sponsorflow-local/admin-key.txt`. Để trống backend HTTPS nếu dùng địa chỉ local này.
+- Mở `http://127.0.0.1:5180/#/graph-lab`, đăng nhập demo `admin@greenhope.vn` / `demo123`, nhập khóa trong `.sponsorflow-local/admin-key.txt` (server local đọc lại file này mỗi lần chạy, nên khóa cố định). Để trống backend HTTPS nếu dùng địa chỉ local này.
 - Admin xem toàn bộ knowledge base: thống kê, graph Cytoscape kéo/zoom/chọn nút, lọc chứng từ/loại nút, danh sách phân trang, chi tiết giá trị và provenance, xuất JSON. Endpoint `GET /api/graph/knowledge` không cắt ở 20 chứng từ. Nút nhà cung cấp/bên mua dùng chung được gộp theo ID; document inspector vẫn giữ facts/provenance riêng nếu có khác biệt giữa các bản OCR.
 - Khối OCR bên dưới dùng JPG/PNG tối đa 12 MB, cần xác nhận trước khi lưu vào kho. Không tự đưa các dòng mock ở dashboard cũ vào graph.
 - Mở `http://127.0.0.1:5180/#/knowledge-chat` với tài khoản demo bất kỳ. Trang tự kết nối knowledge base, không cần điền Funnel hay khóa. Chat đọc chứng từ đã seed trong SQLite (`.sponsorflow-local/sponsorflow.sqlite`).
@@ -24,23 +24,19 @@ UI graph dùng Cytoscape.js được vendor tại `web/assets/vendor/cytoscape/`
 
 Kiểm tra: `npm run test:graph` bao gồm OCR thật → confirm → MCP; quyền reader; chat dẫn nguồn; snapshot đủ 25 chứng từ và gộp vendor; CORS và quota.
 
-Để dùng reader ở public mode, cấu hình `SPONSORFLOW_READER_KEY_FILE` bằng secret file riêng tối thiểu 32 ký tự, khác admin (hoặc `SPONSORFLOW_READER_KEY` ở môi trường backend). Không cấu hình thì reader bị tắt ở public mode. Compose mount riêng hai file `secrets/graph-admin-key.txt` và `secrets/graph-reader-key.txt`.
+Demo dùng **một khóa admin thống nhất** cho Graph Lab ở cả local và public; chat không cần khóa. Khóa reader là tùy chọn: chỉ bật khi đặt `SPONSORFLOW_READER_KEY_FILE`/`SPONSORFLOW_READER_KEY` (tối thiểu 16 ký tự, khác admin). Compose chỉ mount `secrets/graph-admin-key.txt`.
 
 ## Chuẩn bị và chạy trên Windows
 
 1. Khởi động Docker Desktop (Linux containers). Tailscale phải đăng nhập và kết nối thành công.
 2. Sao chép `.env.example` thành `.env`, đặt `SPONSORFLOW_PUBLIC_ORIGIN` bằng origin HTTPS thật của máy Tailscale (không thêm `/` cuối). Có thể xem hostname bằng `tailscale status --json` → `Self.DNSName`, bỏ dấu chấm cuối.
-3. Tạo khóa ngẫu nhiên trên máy, không đưa vào chat, Git hoặc frontend:
+3. Đặt khóa admin (tối thiểu 16 ký tự) vào `secrets/graph-admin-key.txt`, và cùng giá trị vào `.sponsorflow-local/admin-key.txt` để server Node local dùng chung khóa. Không đưa khóa vào Git hoặc frontend:
 
 ```powershell
-node --input-type=module -e "import {mkdirSync,writeFileSync} from 'node:fs'; import {randomBytes} from 'node:crypto'; mkdirSync('secrets',{recursive:true}); writeFileSync('secrets/graph-admin-key.txt',randomBytes(32).toString('hex'),{flag:'wx',mode:0o600});"
-node --input-type=module -e "import {writeFileSync} from 'node:fs'; import {randomBytes} from 'node:crypto'; writeFileSync('secrets/graph-reader-key.txt',randomBytes(32).toString('hex'),{flag:'wx',mode:0o600});"
 docker compose up -d --build
 ```
 
 Khóa được mount read-only tại `/run/secrets/graph_admin_key`. Compose secrets ở máy local là file mount, không phải kho mã hóa; bảo vệ quyền đọc file trên Windows. Dữ liệu mới dùng volume `graph-data`, không tự sao chép graph local cũ.
-
-Khóa chat read-only được mount tại `/run/secrets/graph_reader_key`; chỉ cấp khóa này cho người dùng thử chat, không cấp khóa admin. Hai khóa public này độc lập với các khóa trong `.sponsorflow-local/` của server Node local.
 
 4. Kiểm tra API qua Docker trước khi mở Funnel (thay hostname cho đúng):
 
@@ -99,7 +95,7 @@ Token bucket cho phép burst đến mức nêu trên, sau đó hồi dần; đâ
 - Knowledge base và toàn bộ dữ liệu demo (ngân sách, dự án, thành viên, chỉ số, duyệt chứng từ) lưu trong SQLite volume `graph-data` tại `/app/.sponsorflow-local/sponsorflow.sqlite`. Lần chạy đầu seed hóa đơn mẫu và workspace demo.
 - Repo public chỉ chứa mã nguồn/cấu hình mẫu. `.env*` (trừ `.env.example`), `secrets/`, `.sponsorflow-local/` được ignore; Docker build context chỉ cho phép package files, server và web.
 - Chỉ publish container trên loopback Windows `127.0.0.1:5175`. Không mount Docker socket, không mở cổng MCP/Ollama.
-- Public mode yêu cầu khóa cấu hình dài ít nhất 32 ký tự, origin HTTPS chính xác; không tin `X-Forwarded-*` để quyết định quyền truy cập.
+- Public mode yêu cầu khóa cấu hình dài ít nhất 16 ký tự, origin HTTPS chính xác; không tin `X-Forwarded-*` để quyết định quyền truy cập.
 - Khóa frontend chỉ ở bộ nhớ, không lưu localStorage và không đi qua URL. API không có CORS mở, không cache dữ liệu trả về.
 - Tối đa 120 API calls hợp lệ/phút cho toàn server, trả 429 sau 30 yêu cầu sai khóa/phút, tối đa 2 API requests đang xử lý và 1 OCR. Đây là giới hạn cho demo, không phải chống DDoS. Không dùng IP forwarding để tránh giả mạo và quota state không tăng theo số IP.
 - Container chạy user `node`, filesystem read-only trừ volume và tmpfs, bỏ capabilities, giới hạn 2 CPU/2 GB RAM/128 PIDs. OCR xử lý ảnh trong memory; dữ liệu xác nhận và evidence lưu trong volume.
