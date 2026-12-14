@@ -142,6 +142,15 @@ test("HTTP upload → real OCR → confirmation → real MCP tools", { timeout: 
   assert.equal(search.structuredContent.documents[0].id, document.id);
   const graph = await request("mcp", { method: "tools/call", name: "get_document_graph", arguments: { id: document.id } });
   assert.deepEqual(graph.structuredContent.document, document);
+  const overviewResponse = await fetch(endpoint + "overview", { headers: { Origin: pagesOrigin } });
+  assert.equal(overviewResponse.status, 200, "dashboard overview must not require a key");
+  const overview = await overviewResponse.json();
+  assert.equal(overview.recent[0].id, document.id);
+  assert.equal(overview.stages.confirmed, overview.counts.documents);
+  assert.ok(overview.stages.edited >= 1 && overview.provenance.admin_edited >= 1);
+  assert.ok(overview.recent[0].edges.some((edge) => edge.predicate === "ISSUED_BY" && edge.method === "admin_edited"));
+  assert.equal(overview.recent[0].source.sha256.length, 12);
+  assert.ok(!JSON.stringify(overview).includes("\"text\""), "overview must not leak raw OCR text");
   const readerAuth = { Authorization: `Bearer ${readerKey}`, Origin: pagesOrigin, "Content-Type": "application/json" };
   assert.equal((await (await fetch(endpoint + "status", { headers: readerAuth })).json()).role, "reader");
   for (const route of ["ocr", "confirm", "mcp", "ask"]) {

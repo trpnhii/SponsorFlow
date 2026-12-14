@@ -65,7 +65,7 @@ async function readJson(request, limit = 16384) {
   return value;
 }
 
-const DEMO_READ_ROUTES = new Set(["/api/graph/status", "/api/graph/chat", "/api/demo/state"]);
+const DEMO_READ_ROUTES = new Set(["/api/graph/status", "/api/graph/chat", "/api/graph/overview", "/api/demo/state"]);
 
 function authorize(request, route) {
   if (!request.headers.authorization && (DEMO_READ_ROUTES.has(route) || route === "/api/demo/state")) {
@@ -75,7 +75,7 @@ function authorize(request, route) {
   if (status === 200) return "admin";
   const readerStatus = readerGuard?.(request);
   if (readerStatus === 200) {
-    if (!["/api/graph/status", "/api/graph/chat", "/api/demo/state"].includes(route)) throw new HttpError(403, "Khóa người dùng chỉ có quyền chat, không có quyền quản trị knowledge base.");
+    if (!DEMO_READ_ROUTES.has(route)) throw new HttpError(403, "Khóa người dùng chỉ có quyền chat, không có quyền quản trị knowledge base.");
     return "reader";
   }
   if (status === 429 || readerStatus === 429) throw new HttpError(429, "Quá nhiều yêu cầu. Thử lại sau một phút.");
@@ -143,7 +143,51 @@ async function askModel(question, client, history = []) {
   throw new HttpError(422, "Model chưa hoàn thành câu trả lời trong giới hạn lượt truy vấn.");
 }
 
+// Read-only dashboard summary: same data the keyless chat already exposes, no images or raw OCR text.
+function graphOverview() {
+  const now = Date.now();
+  for (const [id, draft] of drafts) if (draft.expires < now) drafts.delete(id);
+  const snapshot = knowledgeSnapshot();
+  const labels = new Map(snapshot.nodes.map((node) => [node.id, node]));
+  const provenance = { ocr_confirmed: 0, admin_edited: 0, demo_seed: 0 };
+  const nodeTypes = {};
+  const vendors = new Map();
+  let totalVnd = 0, edited = 0, seeded = 0, queryable = 0;
+  for (const node of snapshot.nodes) nodeTypes[node.type] = (nodeTypes[node.type] || 0) + 1;
+  for (const doc of snapshot.documents) {
+    const methods = Object.values(doc.provenance || {}).map((entry) => entry.method);
+    for (const method of methods) if (method in provenance) provenance[method] += 1;
+    if (methods.includes("admin_edited")) edited += 1;
+    if (doc.source.engine === "demo_seed") seeded += 1;
+    if (doc.edges.length) queryable += 1;
+    totalVnd += doc.facts.totalVnd || 0;
+    const vendorEdge = doc.edges.find((edge) => edge.predicate === "ISSUED_BY");
+    if (vendorEdge) {
+      const entry = vendors.get(vendorEdge.to) || { label: labels.get(vendorEdge.to)?.label || "Chưa rõ", documents: 0, totalVnd: 0 };
+      entry.documents += 1; entry.totalVnd += doc.facts.totalVnd || 0;
+      vendors.set(vendorEdge.to, entry);
+    }
+  }
+  const recent = [...snapshot.documents]
+    .sort((a, b) => (b.source.confirmedAt || "").localeCompare(a.source.confirmedAt || ""))
+    .slice(0, 8)
+    .map((doc) => ({
+      id: doc.id,
+      source: { filename: doc.source.filename, engine: doc.source.engine, confirmedAt: doc.source.confirmedAt, sha256: doc.source.sha256.slice(0, 12) },
+      facts: doc.facts,
+      edges: doc.edges.map((edge) => ({ predicate: edge.predicate, field: edge.field, method: edge.provenance?.method || null,
+        target: { type: labels.get(edge.to)?.type || null, label: labels.get(edge.to)?.label || edge.to, shared: (labels.get(edge.to)?.documentIds.length || 1) > 1 } })),
+    }));
+  return {
+    counts: snapshot.counts, updatedAt: snapshot.updatedAt, totalVnd, nodeTypes, provenance,
+    stages: { ocrRunning: ocrBusy, pendingReview: drafts.size, confirmed: snapshot.counts.documents, ocrDocuments: snapshot.counts.documents - seeded, seeded, edited, queryable },
+    vendors: [...vendors.values()].sort((a, b) => b.documents - a.documents || b.totalVnd - a.totalVnd).slice(0, 5),
+    recent,
+  };
+}
+
 async function api(request, route, role) {
+  if (request.method === "GET" && route === "/api/graph/overview") return graphOverview();
   if (request.method === "GET" && route === "/api/graph/status") {
     const snapshot = knowledgeSnapshot();
     return { connected: true, llmEnabled: Boolean(model), role, model: model || null, documents: documentCount(), database: "sqlite" };

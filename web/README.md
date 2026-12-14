@@ -70,7 +70,7 @@ Mở: http://localhost:5173
 
 | Route | Mô tả |
 |-------|--------|
-| `#/overview` | Tổng quan ngân sách + việc cần xử lý |
+| `#/overview` | Tổng quan ngân sách + việc cần xử lý + trạng thái knowledge graph (luồng Tải lên/OCR → Rà soát → Xác nhận → Graph → Truy vấn, bấm từng chứng từ để xem cạnh và nguồn gốc trường). Đọc `GET /api/graph/overview`, không cần khóa, tự làm mới mỗi 15 giây |
 | `#/documents` | Danh sách chứng từ |
 | `#/upload` | Tải chứng từ lên |
 | `#/analyzing` | Model ONNX phân tích ảnh trên thiết bị |

@@ -2,6 +2,7 @@ import { analyzeDocumentAuthenticity, modelInfo } from "./authenticity-model.js"
 import { pageGraphLab, bindGraphLab, clearGraphLabSession } from "./graph-lab.js";
 import { pageKnowledgeChat, bindKnowledgeChat, clearKnowledgeChat, syncChatWidget } from "./knowledge-chat.js";
 import { hydrateDemoState, persistDemoField } from "./demo-store.js";
+import { pageGraphOverviewSection, bindGraphOverview } from "./graph-overview.js";
 
 /**
  * SponsorFlow Web Demo
@@ -1107,6 +1108,7 @@ function pageOverview() {
           </div>
         </div>
       </div>
+    ${pageGraphOverviewSection()}
     <div class="overview-detail">
       <section class="card overview-budget" aria-labelledby="overview-budget-title">
         <div class="card-head">
@@ -2742,6 +2744,7 @@ const PAGES = {
 };
 
 function bindPageEvents(route) {
+  if (route === "overview") bindGraphOverview();
   if (route === "graph-lab") bindGraphLab();
   if (route === "knowledge-chat") bindKnowledgeChat();
   document.querySelectorAll("[data-go]").forEach((el) => {
